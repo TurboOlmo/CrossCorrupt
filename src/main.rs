@@ -3,6 +3,7 @@
 
 mod app;
 mod core;
+mod launcher;
 
 fn main() -> eframe::Result {
     let mut viewport = eframe::egui::ViewportBuilder::default()

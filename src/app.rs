@@ -8,6 +8,7 @@ use std::sync::mpsc::{self, Receiver};
 use eframe::egui::{self, Color32, RichText};
 use rand::RngExt;
 
+use crate::launcher;
 use crate::core::{self, CorruptSettings, Event, Input, Job, Level, Operation, ScrambleJob, TypeFilter};
 
 const REPO_URL: &str = "https://github.com/TurboOlmo/CrossCorrupt";
@@ -86,6 +87,8 @@ pub struct App {
     running: Option<Running>,
     notice: Option<String>,
     show_about: bool,
+    /// `None` on platforms without freedesktop launcher entries.
+    launcher: Option<launcher::Status>,
 }
 
 impl Default for App {
@@ -121,6 +124,7 @@ impl Default for App {
             running: None,
             notice: None,
             show_about: false,
+            launcher: launcher::supported().then(launcher::status),
         }
     }
 }
@@ -137,6 +141,11 @@ impl eframe::App for App {
                 ui.selectable_value(&mut self.tab, Tab::Scramble, "Folder Scramble");
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.menu_button("Help", |ui| {
+                        if self.launcher.is_some_and(|s| s != launcher::Status::NotInstalled)
+                            && ui.button("Remove from Application Launcher").clicked()
+                        {
+                            self.remove_from_launcher();
+                        }
                         if ui.button("Check for Updates…").clicked() {
                             ui.ctx().open_url(egui::OpenUrl::new_tab(RELEASES_URL));
                         }
@@ -144,6 +153,23 @@ impl eframe::App for App {
                             self.show_about = true;
                         }
                     });
+                    match self.launcher {
+                        Some(launcher::Status::NotInstalled) => {
+                            if ui.button("Add to Launcher").on_hover_text("Add CrossCorrupt to your application launcher / menu").clicked() {
+                                self.add_to_launcher();
+                            }
+                        }
+                        Some(launcher::Status::Outdated) => {
+                            if ui
+                                .button("Update Launcher Entry")
+                                .on_hover_text("Your launcher entry points to a different copy of CrossCorrupt. Click to point it at this one.")
+                                .clicked()
+                            {
+                                self.add_to_launcher();
+                            }
+                        }
+                        _ => {}
+                    }
                 });
             });
             ui.add_space(2.0);
@@ -200,6 +226,38 @@ impl eframe::App for App {
 }
 
 impl App {
+    fn add_to_launcher(&mut self) {
+        match launcher::install() {
+            Ok(path) => {
+                self.log(Level::Info, &format!("Added launcher entry {}", path.display()));
+                self.notice = Some(
+                    "CrossCorrupt is now in your application launcher. It may take a few seconds to show up.\n\n\
+                     If you move this program later, use \"Update Launcher Entry\" to fix the shortcut."
+                        .into(),
+                );
+            }
+            Err(e) => {
+                self.log(Level::Error, &e);
+                self.notice = Some(e);
+            }
+        }
+        self.launcher = Some(launcher::status());
+    }
+
+    fn remove_from_launcher(&mut self) {
+        match launcher::uninstall() {
+            Ok(()) => {
+                self.log(Level::Info, "Removed launcher entry");
+                self.notice = Some("CrossCorrupt was removed from your application launcher.".into());
+            }
+            Err(e) => {
+                self.log(Level::Error, &e);
+                self.notice = Some(e);
+            }
+        }
+        self.launcher = Some(launcher::status());
+    }
+
     fn about_box(&mut self, ctx: &egui::Context) {
         let mut close = false;
         egui::Modal::new(egui::Id::unique("crosscorrupt-about")).show(ctx, |ui| {
