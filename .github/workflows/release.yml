@@ -25,7 +25,7 @@ jobs:
             name: macos-universal
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -94,7 +94,7 @@ jobs:
           cp README.md LICENSE.md dist/
           (cd dist && ditto -c -k --keepParent CrossCorrupt.app ../crosscorrupt-${{ matrix.name }}.zip && zip -g ../crosscorrupt-${{ matrix.name }}.zip README.md LICENSE.md)
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.name }}
           path: crosscorrupt-${{ matrix.name }}.*
@@ -104,8 +104,8 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           path: artifacts
           merge-multiple: true
