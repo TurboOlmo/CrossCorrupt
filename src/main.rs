@@ -8,7 +8,7 @@ fn main() -> eframe::Result {
     let mut viewport = eframe::egui::ViewportBuilder::default()
         .with_title("CrossCorrupt")
         .with_app_id("crosscorrupt")
-        .with_inner_size([680.0, 520.0])
+        .with_inner_size([680.0, 560.0])
         .with_min_inner_size([560.0, 420.0]);
     if let Ok(icon) = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png")) {
         viewport = viewport.with_icon(icon);

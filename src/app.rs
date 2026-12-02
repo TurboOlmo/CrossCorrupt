@@ -10,6 +10,9 @@ use rand::RngExt;
 
 use crate::core::{self, CorruptSettings, Event, Input, Job, Level, Operation, ScrambleJob, TypeFilter};
 
+const REPO_URL: &str = "https://github.com/TurboOlmo/CrossCorrupt";
+const RELEASES_URL: &str = "https://github.com/TurboOlmo/CrossCorrupt/releases";
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Tab {
     Files,
@@ -82,6 +85,7 @@ pub struct App {
     progress: f32,
     running: Option<Running>,
     notice: Option<String>,
+    show_about: bool,
 }
 
 impl Default for App {
@@ -116,6 +120,7 @@ impl Default for App {
             progress: 0.0,
             running: None,
             notice: None,
+            show_about: false,
         }
     }
 }
@@ -130,6 +135,16 @@ impl eframe::App for App {
                 ui.selectable_value(&mut self.tab, Tab::Files, "Files and Folders");
                 ui.selectable_value(&mut self.tab, Tab::Settings, "Corruption Settings");
                 ui.selectable_value(&mut self.tab, Tab::Scramble, "Folder Scramble");
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.menu_button("Help", |ui| {
+                        if ui.button("Check for Updates…").clicked() {
+                            ui.ctx().open_url(egui::OpenUrl::new_tab(RELEASES_URL));
+                        }
+                        if ui.button("About CrossCorrupt").clicked() {
+                            self.show_about = true;
+                        }
+                    });
+                });
             });
             ui.add_space(2.0);
         });
@@ -150,15 +165,24 @@ impl eframe::App for App {
         });
 
         egui::CentralPanel::default_margins().show(ui, |ui| {
-            ui.add_enabled_ui(self.running.is_none(), |ui| match self.tab {
-                Tab::Files => self.files_tab(ui),
-                Tab::Settings => self.settings_tab(ui),
-                Tab::Scramble => self.scramble_tab(ui),
-            });
+            let idle = self.running.is_none();
             if self.tab == Tab::Files {
+                ui.add_enabled_ui(idle, |ui| self.files_tab(ui));
                 self.log_view(ui);
+            } else {
+                // These tabs can be taller than a small window.
+                egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+                    ui.add_enabled_ui(idle, |ui| match self.tab {
+                        Tab::Settings => self.settings_tab(ui),
+                        _ => self.scramble_tab(ui),
+                    });
+                });
             }
         });
+
+        if self.show_about {
+            self.about_box(ui.ctx());
+        }
 
         if let Some(msg) = &self.notice {
             let mut close = false;
@@ -176,6 +200,32 @@ impl eframe::App for App {
 }
 
 impl App {
+    fn about_box(&mut self, ctx: &egui::Context) {
+        let mut close = false;
+        egui::Modal::new(egui::Id::unique("crosscorrupt-about")).show(ctx, |ui| {
+            ui.set_width(360.0);
+            ui.vertical_centered(|ui| {
+                ui.heading("CrossCorrupt");
+                ui.label(format!("Version {}", env!("CARGO_PKG_VERSION")));
+                ui.add_space(6.0);
+                ui.label("Cross-platform file and folder corrupting tool.");
+                ui.add_space(6.0);
+                ui.label("Originally created by Ravbug & Broshan (C# / Eto.Forms).");
+                ui.label("Rust rewrite by TurboOlmo.");
+                ui.add_space(6.0);
+                ui.hyperlink_to("Source code and releases", REPO_URL);
+                ui.hyperlink_to("Original project", "https://github.com/Ravbug/CrossCorrupt");
+                ui.add_space(4.0);
+                ui.label(RichText::new("Licensed under the Commons Clause license; see LICENSE.md.").small().weak());
+                ui.add_space(8.0);
+                close = ui.button("Close").clicked();
+            });
+        });
+        if close || ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+            self.show_about = false;
+        }
+    }
+
     fn files_tab(&mut self, ui: &mut egui::Ui) {
         ui.group(|ui| {
             ui.set_width(ui.available_width());

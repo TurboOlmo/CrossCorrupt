@@ -1,0 +1,118 @@
+# Builds CrossCorrupt for Linux, Windows and macOS and publishes a GitHub release
+# whenever a version tag (v*) is pushed. Can also be run by hand from the Actions tab
+# (builds only, no release) to check that everything still compiles.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04 # older glibc, so the binary runs on more distros
+            name: linux-x86_64
+          - os: windows-latest
+            name: windows-x86_64
+          - os: macos-latest
+            name: macos-universal
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libxkbcommon-dev libwayland-dev libgl1-mesa-dev \
+            libx11-dev libxcursor-dev libxrandr-dev libxi-dev
+
+      - name: Test
+        if: runner.os == 'Linux'
+        run: cargo test --locked
+
+      - name: Build (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          cargo build --release --locked
+          mkdir dist
+          cp target/release/crosscorrupt README.md LICENSE.md dist/
+          tar -czf crosscorrupt-${{ matrix.name }}.tar.gz -C dist .
+
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cargo build --release --locked
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item target/release/crosscorrupt.exe, README.md, LICENSE.md dist/
+          Compress-Archive -Path dist/* -DestinationPath crosscorrupt-${{ matrix.name }}.zip
+
+      - name: Build (macOS universal .app)
+        if: runner.os == 'macOS'
+        run: |
+          cargo build --release --locked --target aarch64-apple-darwin
+          cargo build --release --locked --target x86_64-apple-darwin
+          APP=dist/CrossCorrupt.app/Contents
+          mkdir -p "$APP/MacOS" "$APP/Resources"
+          lipo -create -output "$APP/MacOS/crosscorrupt" \
+            target/aarch64-apple-darwin/release/crosscorrupt \
+            target/x86_64-apple-darwin/release/crosscorrupt
+          cp assets/MacIcon.icns "$APP/Resources/"
+          VERSION=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          cat > "$APP/Info.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>CrossCorrupt</string>
+            <key>CFBundleDisplayName</key><string>CrossCorrupt</string>
+            <key>CFBundleIdentifier</key><string>io.github.turboolmo.crosscorrupt</string>
+            <key>CFBundleExecutable</key><string>crosscorrupt</string>
+            <key>CFBundleIconFile</key><string>MacIcon.icns</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>${VERSION}</string>
+            <key>CFBundleVersion</key><string>${VERSION}</string>
+            <key>LSMinimumSystemVersion</key><string>11.0</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict>
+          </plist>
+          EOF
+          # Ad-hoc signature: required for Apple Silicon to run the binary at all.
+          codesign --force --deep --sign - dist/CrossCorrupt.app
+          cp README.md LICENSE.md dist/
+          (cd dist && ditto -c -k --keepParent CrossCorrupt.app ../crosscorrupt-${{ matrix.name }}.zip && zip -g ../crosscorrupt-${{ matrix.name }}.zip README.md LICENSE.md)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: crosscorrupt-${{ matrix.name }}.*
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES=.github/release-notes/${GITHUB_REF_NAME}.md
+          if [ -f "$NOTES" ]; then ARGS=(--notes-file "$NOTES"); else ARGS=(--generate-notes); fi
+          gh release create "$GITHUB_REF_NAME" artifacts/* --title "CrossCorrupt ${GITHUB_REF_NAME#v}" "${ARGS[@]}"

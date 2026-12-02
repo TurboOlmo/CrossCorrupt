@@ -11,13 +11,21 @@ This is a general purpose file corruption program. It's inspired by the [Vinesau
 - Folder scramble: randomize the names of the items in a folder (for messing up textures / sounds)
 - Auto randomize settings, with configuration
 
-See the [Wiki](https://github.com/Ravbug/CrossCorrupt/wiki) for a more detailed feature list.
+The original project's [Wiki](https://github.com/Ravbug/CrossCorrupt/wiki) has a more detailed feature list.
 
 ## Screenshots
-Screenshots coming soon.
+![CrossCorrupt corruption settings](docs/screenshot.png)
 
 ## How to install
-Build it yourself (see below). The result is a single executable you can copy anywhere.
+Download the file for your system from the [Releases](https://github.com/TurboOlmo/CrossCorrupt/releases) page. There is nothing to install: it's a single program you can put anywhere.
+
+- **Linux:** extract `crosscorrupt-linux-x86_64.tar.gz` and run `crosscorrupt`.
+- **Windows:** extract `crosscorrupt-windows-x86_64.zip` and run `crosscorrupt.exe`. SmartScreen may warn about an unrecognized app; choose "More info", then "Run anyway".
+- **macOS:** extract `crosscorrupt-macos-universal.zip` and move `CrossCorrupt.app` to Applications. The app isn't signed, so the first time, right-click it and choose Open (or run `xattr -dr com.apple.quarantine CrossCorrupt.app`).
+
+Only the Linux build has been tested so far. The Windows and macOS builds are produced automatically and should work, but if they don't, please open an issue.
+
+You can also build it yourself (see below). In the app, Help → Check for Updates opens the Releases page.
 
 ## System requirements
 - Linux (X11 or Wayland), Windows 10 or later, or macOS 11 or later
@@ -40,8 +48,10 @@ sudo apt install build-essential pkg-config libxkbcommon-dev libwayland-dev libg
 
 On Fedora: `sudo dnf install gcc pkgconf-pkg-config libxkbcommon-devel wayland-devel mesa-libGL-devel`
 
+New releases are built by GitHub Actions (`.github/workflows/release.yml`) whenever a tag like `v2.0.0` is pushed.
+
 Dependency versions in `Cargo.toml` are minimums, and `Cargo.lock` records the exact versions that were last tested, so a build keeps working years later. To move to newer compatible releases, run `cargo update`.
 
  ## Issue reporting
- Please use the [Issues](https://github.com/Ravbug/CrossCorrupt/issues) section of this repository to report bugs. Ensure to provide what your settings are, details about your system, and about the files you are trying to corrupt. 
+ Please use the [Issues](https://github.com/TurboOlmo/CrossCorrupt/issues) section of this repository to report bugs. Ensure to provide what your settings are, details about your system, and about the files you are trying to corrupt. 
  Without adequate information, we cannot fix issues.
