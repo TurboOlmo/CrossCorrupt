@@ -1,8 +1,8 @@
 # CrossCorrupt
-Cross platform file / folder corrupting tool, written in C# and Eto.forms.
+Cross platform file / folder corrupting tool, written in Rust with [egui](https://github.com/emilk/egui).
 
 ## About
-This is a general purpose file corruption program. It's inspired by the [Vinesauce ROM corruptor](https://github.com/Rikerz/VRC) but designed to be cross platform. The Vinesauce Corruptor is for Windows only. We designed CrossCorrupt in Eto.Forms because unlike Java, Eto.Forms uses the platform's native UI frameworks and compiles into mostly native code.
+This is a general purpose file corruption program. It's inspired by the [Vinesauce ROM corruptor](https://github.com/Rikerz/VRC) but designed to be cross platform. The Vinesauce Corruptor is for Windows only. CrossCorrupt was originally written in C# with Eto.Forms; this fork is a rewrite in Rust that builds into a single self-contained executable, with no runtime (.NET, Mono, Java, Python) to install.
  The program corrupts files on the byte level, so any file, binary or not, should work. 
 
 ## Features
@@ -17,26 +17,31 @@ See the [Wiki](https://github.com/Ravbug/CrossCorrupt/wiki) for a more detailed 
 Screenshots coming soon.
 
 ## How to install
-Installation instructions coming soon.
+Build it yourself (see below). The result is a single executable you can copy anywhere.
 
 ## System requirements
-Here are what we officially support:
-1. macOS 10.12 Sierra or later
-2. Windows 10 version 1803 or later
-
-The app should work on Linux, but you will have to compile it yourself.
+- Linux (X11 or Wayland), Windows 10 or later, or macOS 11 or later
+- On Linux, file pickers use the desktop's file chooser portal (`xdg-desktop-portal`), which KDE, GNOME and most desktops already have
 
 ## Compiling it yourself
-You need the [.NET SDK](https://dotnet.microsoft.com/download) 8 or newer (any later version works). On Linux you also need GTK 3.
+Install Rust from [rustup.rs](https://rustup.rs), then from this folder:
 
 ```
-dotnet build CrossCorrupt.sln
-dotnet run --project CrossCorrupt/CrossCorrupt.Desktop
+cargo run --release
 ```
 
-You can also open the .SLN in Visual Studio or Rider and build from there. Eto.Forms is referenced as `2.*`, so it restores the newest 2.x release instead of a fixed version.
-For more detailed instructions, see the [Wiki](https://github.com/Ravbug/CrossCorrupt/wiki).
-  
+The executable ends up in `target/release/crosscorrupt` (`crosscorrupt.exe` on Windows). Run the tests with `cargo test`.
+
+On Linux you need a C compiler and a few development headers. On Debian/Ubuntu:
+
+```
+sudo apt install build-essential pkg-config libxkbcommon-dev libwayland-dev libgl1-mesa-dev
+```
+
+On Fedora: `sudo dnf install gcc pkgconf-pkg-config libxkbcommon-devel wayland-devel mesa-libGL-devel`
+
+Dependency versions in `Cargo.toml` are minimums, and `Cargo.lock` records the exact versions that were last tested, so a build keeps working years later. To move to newer compatible releases, run `cargo update`.
+
  ## Issue reporting
  Please use the [Issues](https://github.com/Ravbug/CrossCorrupt/issues) section of this repository to report bugs. Ensure to provide what your settings are, details about your system, and about the files you are trying to corrupt. 
  Without adequate information, we cannot fix issues.
