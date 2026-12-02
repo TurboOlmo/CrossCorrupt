@@ -5,6 +5,9 @@ Cross platform file / folder corrupting tool, written in Rust with [egui](https:
 This is a general purpose file corruption program. It's inspired by the [Vinesauce ROM corruptor](https://github.com/Rikerz/VRC) but designed to be cross platform. The Vinesauce Corruptor is for Windows only. CrossCorrupt was originally written in C# with Eto.Forms; this fork is a rewrite in Rust that builds into a single self-contained executable, with no runtime (.NET, Mono, Java, Python) to install.
  The program corrupts files on the byte level, so any file, binary or not, should work. 
 
+> [!NOTE]
+> **AI disclosure:** the Rust rewrite in this fork, including its code, build setup and this README, was written by [Claude](https://claude.com/claude-code) (an AI model made by Anthropic) at the direction of TurboOlmo, who didn't write the code by hand. The original C# version was written by Ravbug and Broshan.
+
 ## Features
 - Byte corrupt any file (insert, replace, delete byte)
 - Corrupt entire folders (choose which file types to corrupt / not to corrupt)

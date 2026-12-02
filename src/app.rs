@@ -212,6 +212,11 @@ impl App {
                 ui.add_space(6.0);
                 ui.label("Originally created by Ravbug & Broshan (C# / Eto.Forms).");
                 ui.label("Rust rewrite by TurboOlmo.");
+                ui.add_space(4.0);
+                ui.label(
+                    "AI disclosure: the code for this version was written by Claude, an AI model made by \
+                     Anthropic, at TurboOlmo's direction.",
+                );
                 ui.add_space(6.0);
                 ui.hyperlink_to("Source code and releases", REPO_URL);
                 ui.hyperlink_to("Original project", "https://github.com/Ravbug/CrossCorrupt");
